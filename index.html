@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Граф знаний — Gemini проект</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0d1117; color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud-top {
+      position: fixed; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; gap: 10px;
+    }
+    .title-pill, .btn-pill {
+      pointer-events: auto;
+      background: rgba(22, 27, 34, 0.85);
+      border: 1px solid rgba(240, 246, 252, 0.12);
+      backdrop-filter: blur(8px);
+      border-radius: 10px; padding: 8px 12px;
+      font-size: 13px; color: #e6edf3;
+    }
+    .title-pill strong { color: #a371f7; }
+    .controls {
+      position: fixed; right: 14px; bottom: 14px;
+      display: flex; gap: 6px;
+    }
+    .btn-pill { cursor: pointer; font-weight: 600; }
+    .btn-pill:active { background: rgba(48, 54, 61, 0.95); }
+    .card {
+      position: fixed; left: 14px; bottom: 14px; max-width: 340px;
+      background: rgba(22, 27, 34, 0.92);
+      border: 1px solid rgba(163, 113, 247, 0.35);
+      backdrop-filter: blur(10px);
+      border-radius: 12px; padding: 12px 14px;
+      font-size: 13px; line-height: 1.45;
+    }
+    .card h3 { font-size: 14px; color: #d2a8ff; margin-bottom: 4px; }
+    .card p { color: #8b949e; }
+    .card .tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .card .tag {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(163, 113, 247, 0.16); color: #d2a8ff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="graph"></canvas>
+  <div class="hud-top">
+    <div class="title-pill"><strong>Граф знаний</strong> — Gemini проект</div>
+    <button class="btn-pill" id="helpBtn">Справка</button>
+  </div>
+  <div class="card" id="infoCard">
+    <h3>Выберите узел на графе</h3>
+    <p>Нажмите на любой узел или перетащите его, чтобы изучить связи между выводами диалогов.</p>
+  </div>
+  <div class="controls">
+    <button class="btn-pill" id="zoomIn">+</button>
+    <button class="btn-pill" id="zoomOut">−</button>
+    <button class="btn-pill" id="resetBtn">Сброс</button>
+  </div>
+  <script>
+    const NODES = [
+      { id: "gemini-project", label: "Gemini проект", group: "core", desc: "Корневой узел базы знаний в Google Диск для фиксации выводов диалогов и визуализации связей.", tags: ["gemini", "knowledge-base"] },
+      { id: "insights-log", label: "Выводы диалогов", group: "note", desc: "Markdown-файл в формате Obsidian с YAML-метаданными, тегами и перекрёстными ссылками [[wikilinks]].", tags: ["obsidian", "insights"] },
+      { id: "visual-graph", label: "Визуальный граф знаний", group: "tool", desc: "Интерактивный HTML-граф в стиле Obsidian Graph View для наглядного просмотра связей между темами.", tags: ["html", "graph-view"] },
+      { id: "project-arch", label: "Архитектура проекта", group: "arch", desc: "Модульная структура координатора, исполнительных и интерфейсных агентов с соблюдением чистого кода.", tags: ["architecture", "agents"] },
+      { id: "init-structure", label: "Инициализация структуры (2026-12-17)", group: "entry", desc: "Создание папки «Gemini проект», журнала выводов и интерактивного графа знаний.", tags: ["2026-12-17", "init"] }
+    ];
+
+    const LINKS = [
+      { source: "gemini-project", target: "insights-log" },
+      { source: "gemini-project", target: "visual-graph" },
+      { source: "gemini-project", target: "project-arch" },
+      { source: "insights-log", target: "visual-graph" },
+      { source: "init-structure", target: "insights-log" },
+      { source: "init-structure", target: "visual-graph" }
+    ];
+
+    const COLORS = { core: "#a371f7", note: "#58a6ff", tool: "#3fb950", arch: "#f78166", entry: "#d29922" };
+    const canvas = document.getElementById("graph");
+    const ctx = canvas.getContext("2d");
+    const infoCard = document.getElementById("infoCard");
+    let width = 0, height = 0, dpr = window.devicePixelRatio || 1;
+    let cam = { x: 0, y: 0, scale: 1 };
+    let selected = null, draggingNode = null, panning = false, lastPt = null, pinchDist = null;
+
+    function resize() {
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = width * dpr; canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    NODES.forEach((n, i) => {
+      const a = (i / NODES.length) * Math.PI * 2;
+      n.x = Math.cos(a) * 110; n.y = Math.sin(a) * 110;
+      n.vx = 0; n.vy = 0;
+    });
+    const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+    function screenToWorld(sx, sy) {
+      return { x: (sx - width / 2 - cam.x) / cam.scale, y: (sy - height / 2 - cam.y) / cam.scale };
+    }
+
+    function hitNode(wx, wy) {
+      for (let i = NODES.length - 1; i >= 0; i--) {
+        const n = NODES[i], r = n.group === "core" ? 14 : 10;
+        if (Math.hypot(wx - n.x, wy - n.y) <= r + 8) return n;
+      }
+      return null;
+    }
+
+    function showCard(n) {
+      if (!n) {
+        infoCard.innerHTML = '<h3>Выберите узел на графе</h3><p>Нажмите на любой узел или перетащите его, чтобы изучить связи между выводами диалогов.</p>';
+        return;
+      }
+      const tags = (n.tags || []).map(t => '<span class="tag">#' + t + '</span>').join("");
+      infoCard.innerHTML = '<h3>' + n.label + '</h3><p>' + n.desc + '</p><div class="tags">' + tags + '</div>';
+    }
+
+    document.getElementById("helpBtn").onclick = () => {
+      selected = null;
+      infoCard.innerHTML = '<h3>Справка</h3><p>Интерактивная визуализация тем, выводов диалогов и связей между ними (в стиле Obsidian Graph View). Тап по узлу — детали • Перетаскивание — узлы/холст • Щипок — масштаб.</p>';
+    };
+    document.getElementById("zoomIn").onclick = () => { cam.scale = Math.min(3, cam.scale * 1.2); };
+    document.getElementById("zoomOut").onclick = () => { cam.scale = Math.max(0.4, cam.scale / 1.2); };
+    document.getElementById("resetBtn").onclick = () => { cam = { x: 0, y: 0, scale: 1 }; selected = null; showCard(null); };
+
+    canvas.addEventListener("pointerdown", e => {
+      canvas.setPointerCapture(e.pointerId);
+      const w = screenToWorld(e.clientX, e.clientY);
+      const hit = hitNode(w.x, w.y);
+      if (hit) { draggingNode = hit; selected = hit; showCard(hit); }
+      else { panning = true; lastPt = { x: e.clientX, y: e.clientY }; }
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (draggingNode) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        draggingNode.x = w.x; draggingNode.y = w.y; draggingNode.vx = 0; draggingNode.vy = 0;
+      } else if (panning && lastPt) {
+        cam.x += e.clientX - lastPt.x; cam.y += e.clientY - lastPt.y;
+        lastPt = { x: e.clientX, y: e.clientY };
+      }
+    });
+    canvas.addEventListener("pointerup", () => { draggingNode = null; panning = false; lastPt = null; });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      cam.scale = Math.min(3, Math.max(0.4, cam.scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+    }, { passive: false });
+    canvas.addEventListener("touchmove", e => {
+      if (e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (pinchDist) cam.scale = Math.min(3, Math.max(0.4, cam.scale * (d / pinchDist)));
+        pinchDist = d;
+      }
+    }, { passive: true });
+    canvas.addEventListener("touchend", () => { pinchDist = null; });
+
+    function tick() {
+      for (let i = 0; i < NODES.length; i++) {
+        for (let j = i + 1; j < NODES.length; j++) {
+          const a = NODES[i], b = NODES[j];
+          let dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
+          const force = 2600 / (dist * dist);
+          const fx = (dx / dist) * force, fy = (dy / dist) * force;
+          if (a !== draggingNode) { a.vx -= fx; a.vy -= fy; }
+          if (b !== draggingNode) { b.vx += fx; b.vy += fy; }
+        }
+      }
+      LINKS.forEach(l => {
+        const a = nodeMap[l.source], b = nodeMap[l.target];
+        if (!a || !b) return;
+        let dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
+        const force = (dist - 125) * 0.015;
+        const fx = (dx / dist) * force, fy = (dy / dist) * force;
+        if (a !== draggingNode) { a.vx += fx; a.vy += fy; }
+        if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
+      });
+      NODES.forEach(n => {
+        if (n !== draggingNode) {
+          n.vx += -n.x * 0.004; n.vy += -n.y * 0.004;
+          n.vx *= 0.85; n.vy *= 0.85;
+          n.x += n.vx; n.y += n.vy;
+        }
+      });
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.translate(width / 2 + cam.x, height / 2 + cam.y);
+      ctx.scale(cam.scale, cam.scale);
+
+      LINKS.forEach(l => {
+        const a = nodeMap[l.source], b = nodeMap[l.target];
+        if (!a || !b) return;
+        const active = selected && (selected.id === a.id || selected.id === b.id);
+        ctx.strokeStyle = active ? "rgba(163, 113, 247, 0.85)" : "rgba(139, 148, 158, 0.28)";
+        ctx.lineWidth = active ? 2 : 1.2;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      });
+
+      NODES.forEach(n => {
+        const r = n.group === "core" ? 11 : 7.5;
+        const isSel = selected && selected.id === n.id;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS[n.group] || "#58a6ff";
+        ctx.fill();
+        if (isSel) {
+          ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+        }
+        ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = isSel ? "#ffffff" : "#c9d1d9";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, n.x, n.y + r + 15);
+      });
+
+      ctx.restore();
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>
