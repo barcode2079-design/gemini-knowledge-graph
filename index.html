@@ -3,108 +3,986 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Граф знаний — Gemini проект</title>
+  <title>Gemini проект — Рабочее пространство</title>
   <style>
+    :root {
+      --bg-base: #0a0e17;
+      --bg-surface: #111827;
+      --bg-elevated: #182234;
+      --bg-glass: rgba(17, 24, 39, 0.86);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-accent: rgba(56, 189, 248, 0.42);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-violet: #a78bfa;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --shadow-soft: 0 12px 32px rgba(2, 6, 23, 0.55);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #0d1117; color: #e6edf3;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.08), transparent 34%),
+        radial-gradient(circle at 88% 85%, rgba(167, 139, 250, 0.09), transparent 38%),
+        var(--bg-base);
+      color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    .top-nav {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(10, 14, 23, 0.88);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-left: 4px;
+      font-weight: 400;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(148, 163, 184, 0.08);
+    }
+
+    .nav-tab.active {
+      color: var(--text-primary);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(167, 139, 250, 0.2));
+      border-color: var(--border-accent);
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.14);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-pill:hover {
+      border-color: var(--border-accent);
+      background: #1e293b;
+    }
+
+    .btn-pill.primary {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(167, 139, 250, 0.24));
+      border-color: var(--border-accent);
+    }
+
+    .views-container {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .view-section {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 18px 16px 32px;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .view-section.graph-view {
+      padding: 0;
+      overflow: hidden;
       touch-action: none;
     }
-    canvas { display: block; width: 100%; height: 100%; }
-    .hud-top {
-      position: fixed; top: 14px; left: 14px; right: 14px;
-      display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; gap: 10px;
+
+    .section-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
-    .title-pill, .btn-pill {
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-header h2 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-header p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .block-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .block-card.author-card { border-top: 3px solid var(--accent-cyan); }
+    .block-card.gemini-card { border-top: 3px solid var(--accent-violet); }
+    .block-card.arch-card { border-top: 3px solid var(--accent-emerald); grid-column: 1 / -1; }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .role-badge.author { background: rgba(56, 189, 248, 0.14); color: var(--accent-cyan); }
+    .role-badge.gemini { background: rgba(167, 139, 250, 0.16); color: var(--accent-violet); }
+    .role-badge.arch { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); }
+
+    .block-card h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .block-card p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .resp-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 2px;
+    }
+
+    .resp-list li {
+      font-size: 13px;
+      color: var(--text-primary);
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.45;
+    }
+
+    .resp-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .gemini-card .resp-list li::before { color: var(--accent-violet); }
+
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .arch-tier {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .arch-tier-step {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .arch-tier h4 {
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .arch-tier p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .arch-rules-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .rule-chip {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .files-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      color: var(--text-primary);
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .files-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .file-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .file-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .file-type {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+    }
+
+    .file-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .file-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .file-link {
+      color: var(--accent-cyan);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .file-link:hover { text-decoration: underline; }
+
+    .kpi-strip {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .kpi-pill {
       pointer-events: auto;
-      background: rgba(22, 27, 34, 0.85);
-      border: 1px solid rgba(240, 246, 252, 0.12);
-      backdrop-filter: blur(8px);
-      border-radius: 10px; padding: 8px 12px;
-      font-size: 13px; color: #e6edf3;
-    }
-    .title-pill strong { color: #a371f7; }
-    .controls {
-      position: fixed; right: 14px; bottom: 14px;
-      display: flex; gap: 6px;
-    }
-    .btn-pill { cursor: pointer; font-weight: 600; }
-    .btn-pill:active { background: rgba(48, 54, 61, 0.95); }
-    .card {
-      position: fixed; left: 14px; bottom: 14px; max-width: 340px;
-      background: rgba(22, 27, 34, 0.92);
-      border: 1px solid rgba(163, 113, 247, 0.35);
+      background: var(--bg-glass);
+      border: 1px solid var(--border-subtle);
       backdrop-filter: blur(10px);
-      border-radius: 12px; padding: 12px 14px;
-      font-size: 13px; line-height: 1.45;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    .card h3 { font-size: 14px; color: #d2a8ff; margin-bottom: 4px; }
-    .card p { color: #8b949e; }
-    .card .tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+
+    .kpi-pill strong {
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .card {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      max-width: 370px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border-accent);
+      backdrop-filter: blur(12px);
+      border-radius: 13px;
+      padding: 13px 15px;
+      font-size: 13px;
+      line-height: 1.45;
+      z-index: 5;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card h3 { font-size: 14px; color: var(--accent-cyan); margin-bottom: 4px; }
+    .card p { color: var(--text-secondary); }
+    .card .tags { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; }
     .card .tag {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(163, 113, 247, 0.16); color: #d2a8ff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-cyan);
+    }
+
+    .card .actions-row { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-sm {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-sm.danger {
+      background: rgba(251, 113, 133, 0.16);
+      border-color: rgba(251, 113, 133, 0.42);
+      color: #fda4af;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.76);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .modal h3 { font-size: 15px; color: var(--text-primary); }
+    .modal label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal input, .modal select, .modal textarea {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-primary);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .modal textarea { min-height: 68px; resize: vertical; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    @media (max-width: 680px) {
+      .top-nav { padding: 10px 12px; }
+      .brand-sub { display: none; }
+      .card { right: 14px; max-width: none; bottom: 56px; }
     }
   </style>
 </head>
 <body>
-  <canvas id="graph"></canvas>
-  <div class="hud-top">
-    <div class="title-pill"><strong>Граф знаний</strong> — Gemini проект</div>
-    <button class="btn-pill" id="helpBtn">Справка</button>
+  <div class="app-shell">
+    <header class="top-nav">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div class="brand-title">Gemini проект <span class="brand-sub">• Единое рабочее пространство</span></div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Разделы интерфейса">
+        <button class="nav-tab active" data-tab="blocks">Блоки</button>
+        <button class="nav-tab" data-tab="files">Файлы</button>
+        <button class="nav-tab" data-tab="dashboard">Графы / Дашборд</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn-pill primary" id="addNodeBtn">+ Точка</button>
+        <button class="btn-pill" id="helpBtn">Справка</button>
+      </div>
+    </header>
+
+    <main class="views-container">
+      <section class="view-section active" id="view-blocks">
+        <div class="section-inner">
+          <div class="section-header">
+            <div>
+              <h2>Блоки системы и распределение ролей</h2>
+              <p>Ключевые участники взаимодействия, контур общения с Gemini и архитектурная модель выполнения задач.</p>
+            </div>
+          </div>
+
+          <div class="blocks-grid">
+            <article class="block-card author-card">
+              <span class="role-badge author">Автор проекта • Пользователь</span>
+              <h3>Андрей Знаток</h3>
+              <p>Владелец базы знаний и постановщик задач. Формирует цели, утверждает архитектурные правила, задаёт вектор развития и принимает ключевые решения.</p>
+              <ul class="resp-list">
+                <li>Постановка целей, приоритетов и критериев готовности</li>
+                <li>Проверка и утверждение изменений в интерфейсе и структуре данных</li>
+                <li>Фиксация стратегических выводов и новых направлений работы</li>
+              </ul>
+            </article>
+
+            <article class="block-card gemini-card">
+              <span class="role-badge gemini">Gemini • Общение и координация</span>
+              <h3>Диалоговый контур и синтез знаний</h3>
+              <p>Интерфейс живого общения с автором: превращает диалоги в структурированные заметки, поддерживает контекст и делегирует задачи исполнителям.</p>
+              <ul class="resp-list">
+                <li>Ведение диалога, уточнение требований и фиксация выводов в Obsidian</li>
+                <li>Декомпозиция запросов на изолированные подзадачи с контролем лимита шагов</li>
+                <li>Синхронизация смысловых узлов между заметками и визуальным графом</li>
+              </ul>
+            </article>
+
+            <article class="block-card arch-card">
+              <span class="role-badge arch">Архитектурная схема распределения ответственности</span>
+              <h3>Модель взаимодействия модулей и агентов</h3>
+              <p>Система разделена на чёткие уровни ответственности: от постановки задачи автором до автономного исполнения воркерами и визуализации в едином интерфейсе.</p>
+
+              <div class="arch-flow">
+                <div class="arch-tier">
+                  <span class="arch-tier-step">Уровень 1 • Инициатор</span>
+                  <h4>Автор (Пользователь)</h4>
+                  <p>Формулирует запрос в диалоге, контролирует итоговый результат и управляет развитием базы знаний.</p>
+                </div>
+
+                <div class="arch-tier">
+                  <span class="arch-tier-step">Уровень 2 • Координатор</span>
+                  <h4>Main Agent (Gemini)</h4>
+                  <p>Управляет общей логикой, распределяет подзадачи между исполнителями и следит за соблюдением контекста.</p>
+                </div>
+
+                <div class="arch-tier">
+                  <span class="arch-tier-step">Уровень 3 • Исполнение</span>
+                  <h4>Worker Agents</h4>
+                  <p>Автономные специализированные модули для работы с кодом, документацией, поиском и проверкой данных.</p>
+                </div>
+
+                <div class="arch-tier">
+                  <span class="arch-tier-step">Уровень 4 • Представление</span>
+                  <h4>UI / UX &amp; Knowledge Graph</h4>
+                  <p>Адаптивный интерфейс с разделами «Блоки», «Файлы» и интерактивным графом связей в реальном времени.</p>
+                </div>
+              </div>
+
+              <div class="arch-rules-bar">
+                <span class="rule-chip">Модульность и чистый код</span>
+                <span class="rule-chip">Имена файлов: kebab-case (латиница)</span>
+                <span class="rule-chip">Чёткое разделение ответственности</span>
+                <span class="rule-chip">Контроль лимита шагов (step budget)</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="view-section" id="view-files">
+        <div class="section-inner">
+          <div class="section-header">
+            <div>
+              <h2>Файлы и артефакты проекта</h2>
+              <p>Структура документов, скриптов и баз знаний в папке «Gemini проект» на Google Диске.</p>
+            </div>
+            <div class="files-toolbar">
+              <input type="search" class="search-input" id="fileSearchInput" placeholder="Поиск по названию, типу или описанию файла..." />
+            </div>
+          </div>
+
+          <div class="files-grid" id="filesGrid"></div>
+        </div>
+      </section>
+
+      <section class="view-section graph-view" id="view-dashboard">
+        <div class="kpi-strip" id="kpiStrip">
+          <div class="kpi-pill">Узлов: <strong id="statNodes">0</strong></div>
+          <div class="kpi-pill">Связей: <strong id="statLinks">0</strong></div>
+          <div class="kpi-pill">Файлов: <strong id="statFiles">0</strong></div>
+        </div>
+
+        <canvas id="graph"></canvas>
+
+        <div class="card" id="infoCard">
+          <h3>Выберите узел на графе</h3>
+          <p>Нажмите на любой узел или перетащите его, чтобы изучить связи между участниками, файлами и выводами диалогов.</p>
+        </div>
+
+        <div class="controls">
+          <button class="btn-pill" id="zoomIn">+</button>
+          <button class="btn-pill" id="zoomOut">−</button>
+          <button class="btn-pill" id="resetBtn">Сброс</button>
+        </div>
+      </section>
+    </main>
   </div>
-  <div class="card" id="infoCard">
-    <h3>Выберите узел на графе</h3>
-    <p>Нажмите на любой узел или перетащите его, чтобы изучить связи между выводами диалогов.</p>
+
+  <div class="modal-backdrop" id="nodeModal">
+    <div class="modal">
+      <h3 id="modalTitle">Добавить / изменить точку</h3>
+      <label>ID точки (латиница, kebab-case)
+        <input type="text" id="fId" placeholder="new-topic" />
+      </label>
+      <label>Название точки
+        <input type="text" id="fLabel" placeholder="Новая тема или вывод" />
+      </label>
+      <label>Категория (цвет)
+        <select id="fGroup">
+          <option value="entry">entry — Запись / вывод</option>
+          <option value="note">note — Заметка</option>
+          <option value="core">core — Ядро</option>
+          <option value="tool">tool — Инструмент</option>
+          <option value="arch">arch — Архитектура</option>
+        </select>
+      </label>
+      <label>Описание
+        <textarea id="fDesc" placeholder="Краткий вывод или описание узла..."></textarea>
+      </label>
+      <label>Теги (через запятую)
+        <input type="text" id="fTags" placeholder="gemini, 2026-12-17" />
+      </label>
+      <label>Связать с точками (ID через запятую)
+        <input type="text" id="fLinks" placeholder="gemini-project, insights-log" />
+      </label>
+      <div class="modal-footer">
+        <button class="btn-pill" id="cancelModalBtn">Отмена</button>
+        <button class="btn-pill primary" id="saveNodeBtn">Применить</button>
+      </div>
+    </div>
   </div>
-  <div class="controls">
-    <button class="btn-pill" id="zoomIn">+</button>
-    <button class="btn-pill" id="zoomOut">−</button>
-    <button class="btn-pill" id="resetBtn">Сброс</button>
-  </div>
+
   <script>
-    const NODES = [
-      { id: "gemini-project", label: "Gemini проект", group: "core", desc: "Корневой узел базы знаний в Google Диск для фиксации выводов диалогов и визуализации связей.", tags: ["gemini", "knowledge-base"] },
-      { id: "insights-log", label: "Выводы диалогов", group: "note", desc: "Markdown-файл в формате Obsidian с YAML-метаданными, тегами и перекрёстными ссылками [[wikilinks]].", tags: ["obsidian", "insights"] },
-      { id: "visual-graph", label: "Визуальный граф знаний", group: "tool", desc: "Интерактивный HTML-граф в стиле Obsidian Graph View для наглядного просмотра связей между темами.", tags: ["html", "graph-view"] },
-      { id: "project-arch", label: "Архитектура проекта", group: "arch", desc: "Модульная структура координатора, исполнительных и интерфейсных агентов с соблюдением чистого кода.", tags: ["architecture", "agents"] },
-      { id: "init-structure", label: "Инициализация структуры (2026-12-17)", group: "entry", desc: "Создание папки «Gemini проект», журнала выводов и интерактивного графа знаний.", tags: ["2026-12-17", "init"] }
+    const STORAGE_KEY = "gemini_knowledge_graph_v2";
+
+    const PROJECT_FILES = [
+      {
+        name: "index.html",
+        type: "HTML / UI",
+        role: "Интерфейс проекта",
+        desc: "Единое веб-приложение с навигацией по разделам «Блоки», «Файлы» и интерактивному «Графу / Дашборду».",
+        updated: "2026-12-17",
+        url: "https://drive.google.com/file/d/1d8udhQ365ceWuP3r08tI-O6T2F5C9zYr/view?usp=drivesdk"
+      },
+      {
+        name: "ARCHITECTURE.md",
+        type: "Markdown / Doc",
+        role: "Архитектура",
+        desc: "Правила чистого кода, запрет кириллицы в именах файлов и схема разделения ролей между Main, Worker и UI/UX агентами.",
+        updated: "2026-12-17",
+        url: "https://docs.google.com/document/d/1v3jftifRktEy5G1dVf9sTejZTgpuRhVxoUFrAfIBxzM/edit?usp=drivesdk"
+      },
+      {
+        name: "Obsidian (Выводы диалогов)",
+        type: "Markdown",
+        role: "База знаний",
+        desc: "Журнал ключевых выводов, решений и задач с поддержкой YAML-метаданных, тегов и перекрёстных ссылок [[wikilinks]].",
+        updated: "2026-12-17",
+        url: "https://drive.google.com/file/d/1nNl3gOmUDxtjsIZrMWO91ifsNXBSRi-T/view?usp=drivesdk"
+      },
+      {
+        name: "sync-graph-node.mjs",
+        type: "Node.js / MJS",
+        role: "Синхронизация",
+        desc: "Скрипт автоматического добавления и обновления узлов и связей графа знаний при фиксации новых выводов.",
+        updated: "2026-12-17",
+        url: "https://drive.google.com/file/d/14U-XzIpCbjJnwwOo002gMBw0lrT0WWO9/view?usp=drivesdk"
+      },
+      {
+        name: "HTML визуальный граф",
+        type: "Google Doc",
+        role: "Документация",
+        desc: "Инструкция по работе с графом знаний, управлению масштабом и обновлению массивов узлов и связей.",
+        updated: "2026-12-17",
+        url: "https://docs.google.com/document/d/1GqUGPFOSBbOYBOQHfCR70nbKZGLzsfKSPURt4XdcLm0/edit?usp=drivesdk"
+      },
+      {
+        name: "Папка «Gemini проект»",
+        type: "Google Drive",
+        role: "Корневой каталог",
+        desc: "Основное хранилище проекта, включающее актуальные артефакты и подпапку «Архив».",
+        updated: "2026-12-17",
+        url: "https://drive.google.com/drive/folders/1NvIsp1tJUItymYM4MorqmqQJ_gS3B9Jw"
+      }
     ];
 
-    const LINKS = [
+    const DEFAULT_NODES = [
+      { id: "gemini-project", label: "Gemini проект", group: "core", desc: "Корневой узел базы знаний и рабочего пространства в Google Диск.", tags: ["gemini", "core"] },
+      { id: "author-user", label: "Автор (Пользователь)", group: "core", desc: "Андрей Знаток — владелец проекта, постановщик целей и арбитр ключевых решений.", tags: ["author", "user"] },
+      { id: "gemini-dialogue", label: "Gemini (Общение)", group: "tool", desc: "Координатор диалогов: превращает обсуждения в структурированные заметки и управляет задачами.", tags: ["gemini", "coordinator"] },
+      { id: "insights-log", label: "Выводы диалогов", group: "note", desc: "Markdown-файл в формате Obsidian с YAML-метаданными, тегами и ссылками [[wikilinks]].", tags: ["obsidian", "insights"] },
+      { id: "visual-graph", label: "Граф / Дашборд", group: "tool", desc: "Интерактивный визуальный граф связей и метрик проекта.", tags: ["html", "dashboard"] },
+      { id: "project-arch", label: "Архитектура ответственности", group: "arch", desc: "Чёткое разделение ролей между Автором, Main Agent, Worker Agents и UI/UX слоем.", tags: ["architecture", "agents"] },
+      { id: "init-structure", label: "Обновление UI и разделов", group: "entry", desc: "Разделение интерфейса на секции «Блоки», «Файлы» и «Графы / Дашборд».", tags: ["2026-12-17", "ui"] }
+    ];
+
+    const DEFAULT_LINKS = [
+      { source: "author-user", target: "gemini-dialogue" },
+      { source: "author-user", target: "gemini-project" },
+      { source: "gemini-dialogue", target: "gemini-project" },
+      { source: "gemini-dialogue", target: "insights-log" },
       { source: "gemini-project", target: "insights-log" },
       { source: "gemini-project", target: "visual-graph" },
       { source: "gemini-project", target: "project-arch" },
       { source: "insights-log", target: "visual-graph" },
-      { source: "init-structure", target: "insights-log" },
-      { source: "init-structure", target: "visual-graph" }
+      { source: "init-structure", target: "visual-graph" },
+      { source: "init-structure", target: "project-arch" }
     ];
 
-    const COLORS = { core: "#a371f7", note: "#58a6ff", tool: "#3fb950", arch: "#f78166", entry: "#d29922" };
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.nodes) && Array.isArray(parsed.links)) {
+            return { nodes: parsed.nodes, links: parsed.links };
+          }
+        }
+      } catch (e) {}
+      return {
+        nodes: DEFAULT_NODES.map(n => ({ ...n })),
+        links: DEFAULT_LINKS.map(l => ({ ...l }))
+      };
+    }
+
+    function saveState() {
+      try {
+        const cleanNodes = NODES.map(({ id, label, group, desc, tags }) => ({ id, label, group, desc, tags }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ nodes: cleanNodes, links: LINKS }));
+      } catch (e) {}
+      updateStats();
+    }
+
+    let state = loadState();
+    let NODES = state.nodes;
+    let LINKS = state.links;
+
+    const COLORS = {
+      core: "#38bdf8",
+      note: "#60a5fa",
+      tool: "#a78bfa",
+      arch: "#34d399",
+      entry: "#fbbf24"
+    };
+
+    function updateStats() {
+      const nEl = document.getElementById("statNodes");
+      const lEl = document.getElementById("statLinks");
+      const fEl = document.getElementById("statFiles");
+      if (nEl) nEl.textContent = String(NODES.length);
+      if (lEl) lEl.textContent = String(LINKS.length);
+      if (fEl) fEl.textContent = String(PROJECT_FILES.length);
+    }
+
+    function renderFiles(filterText = "") {
+      const grid = document.getElementById("filesGrid");
+      if (!grid) return;
+      const q = filterText.trim().toLowerCase();
+      const filtered = PROJECT_FILES.filter(f =>
+        !q ||
+        f.name.toLowerCase().includes(q) ||
+        f.type.toLowerCase().includes(q) ||
+        f.role.toLowerCase().includes(q) ||
+        f.desc.toLowerCase().includes(q)
+      );
+      grid.innerHTML = filtered.map(f => `
+        <article class="file-card">
+          <div>
+            <div class="file-top">
+              <div class="file-name">${f.name}</div>
+              <span class="file-type">${f.type}</span>
+            </div>
+            <p class="file-desc" style="margin-top: 8px;">${f.desc}</p>
+          </div>
+          <div class="file-meta">
+            <span>${f.role} • ${f.updated}</span>
+            <a class="file-link" href="${f.url}" target="_blank" rel="noopener">Открыть ↗</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.getElementById("fileSearchInput").addEventListener("input", e => {
+      renderFiles(e.target.value);
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.toggle("active", sec.id === "view-" + tabName);
+      });
+      if (tabName === "dashboard") {
+        resize();
+      }
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
     const canvas = document.getElementById("graph");
     const ctx = canvas.getContext("2d");
     const infoCard = document.getElementById("infoCard");
     let width = 0, height = 0, dpr = window.devicePixelRatio || 1;
     let cam = { x: 0, y: 0, scale: 1 };
     let selected = null, draggingNode = null, panning = false, lastPt = null, pinchDist = null;
+    let nodeMap = {};
+
+    function rebuildLayout() {
+      NODES.forEach((n, i) => {
+        if (typeof n.x !== "number" || typeof n.y !== "number") {
+          const a = (i / Math.max(1, NODES.length)) * Math.PI * 2;
+          n.x = Math.cos(a) * 120;
+          n.y = Math.sin(a) * 120;
+        }
+        n.vx = n.vx || 0;
+        n.vy = n.vy || 0;
+      });
+      nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+      updateStats();
+    }
+    rebuildLayout();
+
+    function upsertNode(nodeData, linkTargets = []) {
+      const id = String(nodeData.id || "").trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
+      if (!id) return null;
+      const existing = nodeMap[id];
+      const normalized = {
+        id,
+        label: String(nodeData.label || id).trim(),
+        group: COLORS[nodeData.group] ? nodeData.group : "entry",
+        desc: String(nodeData.desc || "").trim(),
+        tags: Array.isArray(nodeData.tags)
+          ? nodeData.tags.map(t => String(t).trim()).filter(Boolean)
+          : String(nodeData.tags || "").split(",").map(t => t.trim()).filter(Boolean)
+      };
+      if (existing) {
+        Object.assign(existing, normalized);
+      } else {
+        NODES.push({ ...normalized, x: (Math.random() - 0.5) * 80, y: (Math.random() - 0.5) * 80, vx: 0, vy: 0 });
+      }
+      if (Array.isArray(linkTargets)) {
+        LINKS = LINKS.filter(l => l.source !== id && l.target !== id);
+        linkTargets.forEach(targetId => {
+          const t = String(targetId).trim();
+          if (t && t !== id && NODES.some(n => n.id === t)) {
+            LINKS.push({ source: id, target: t });
+          }
+        });
+      }
+      rebuildLayout();
+      saveState();
+      selected = nodeMap[id] || null;
+      showCard(selected);
+      return selected;
+    }
+
+    function removeNode(id) {
+      NODES = NODES.filter(n => n.id !== id);
+      LINKS = LINKS.filter(l => l.source !== id && l.target !== id);
+      rebuildLayout();
+      saveState();
+      selected = null;
+      showCard(null);
+    }
+
+    window.GraphAPI = {
+      upsertNode,
+      removeNode,
+      switchTab,
+      getState: () => ({ nodes: NODES, links: LINKS, files: PROJECT_FILES }),
+      resetDefault: () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        NODES = state.nodes;
+        LINKS = state.links;
+        rebuildLayout();
+        selected = null;
+        showCard(null);
+      }
+    };
 
     function resize() {
-      width = window.innerWidth; height = window.innerHeight;
-      canvas.width = width * dpr; canvas.height = height * dpr;
+      const container = document.getElementById("view-dashboard");
+      width = container.clientWidth || window.innerWidth;
+      height = container.clientHeight || (window.innerHeight - 56);
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener("resize", resize);
     resize();
-
-    NODES.forEach((n, i) => {
-      const a = (i / NODES.length) * Math.PI * 2;
-      n.x = Math.cos(a) * 110; n.y = Math.sin(a) * 110;
-      n.vx = 0; n.vy = 0;
-    });
-    const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
 
     function screenToWorld(sx, sy) {
       return { x: (sx - width / 2 - cam.x) / cam.scale, y: (sy - height / 2 - cam.y) / cam.scale };
@@ -120,31 +998,77 @@
 
     function showCard(n) {
       if (!n) {
-        infoCard.innerHTML = '<h3>Выберите узел на графе</h3><p>Нажмите на любой узел или перетащите его, чтобы изучить связи между выводами диалогов.</p>';
+        infoCard.innerHTML = '<h3>Выберите узел на графе</h3><p>Нажмите на любой узел или перетащите его, чтобы изучить связи между участниками, файлами и выводами диалогов.</p>';
         return;
       }
       const tags = (n.tags || []).map(t => '<span class="tag">#' + t + '</span>').join("");
-      infoCard.innerHTML = '<h3>' + n.label + '</h3><p>' + n.desc + '</p><div class="tags">' + tags + '</div>';
+      infoCard.innerHTML =
+        '<h3>' + n.label + '</h3>' +
+        '<p>' + n.desc + '</p>' +
+        '<div class="tags">' + tags + '</div>' +
+        '<div class="actions-row">' +
+          '<button class="btn-sm" id="editNodeBtn">Изменить точку</button>' +
+          '<button class="btn-sm danger" id="delNodeBtn">Удалить</button>' +
+        '</div>';
+      document.getElementById("editNodeBtn").onclick = () => openModal(n);
+      document.getElementById("delNodeBtn").onclick = () => removeNode(n.id);
     }
 
+    const modal = document.getElementById("nodeModal");
+    function openModal(node) {
+      document.getElementById("modalTitle").textContent = node ? "Изменить точку" : "Добавить новую точку";
+      const fId = document.getElementById("fId");
+      fId.value = node ? node.id : "";
+      fId.disabled = Boolean(node);
+      document.getElementById("fLabel").value = node ? node.label : "";
+      document.getElementById("fGroup").value = node ? node.group : "entry";
+      document.getElementById("fDesc").value = node ? node.desc : "";
+      document.getElementById("fTags").value = node ? (node.tags || []).join(", ") : "";
+      const linked = node
+        ? LINKS.filter(l => l.source === node.id || l.target === node.id).map(l => (l.source === node.id ? l.target : l.source))
+        : ["gemini-project"];
+      document.getElementById("fLinks").value = linked.join(", ");
+      modal.classList.add("open");
+    }
+
+    document.getElementById("addNodeBtn").onclick = () => {
+      switchTab("dashboard");
+      openModal(null);
+    };
+    document.getElementById("cancelModalBtn").onclick = () => modal.classList.remove("open");
+    document.getElementById("saveNodeBtn").onclick = () => {
+      const id = document.getElementById("fId").value;
+      const label = document.getElementById("fLabel").value;
+      const group = document.getElementById("fGroup").value;
+      const desc = document.getElementById("fDesc").value;
+      const tags = document.getElementById("fTags").value.split(",").map(s => s.trim()).filter(Boolean);
+      const links = document.getElementById("fLinks").value.split(",").map(s => s.trim()).filter(Boolean);
+      if (upsertNode({ id, label, group, desc, tags }, links)) {
+        modal.classList.remove("open");
+      }
+    };
+
     document.getElementById("helpBtn").onclick = () => {
+      switchTab("dashboard");
       selected = null;
-      infoCard.innerHTML = '<h3>Справка</h3><p>Интерактивная визуализация тем, выводов диалогов и связей между ними (в стиле Obsidian Graph View). Тап по узлу — детали • Перетаскивание — узлы/холст • Щипок — масштаб.</p>';
+      infoCard.innerHTML = '<h3>Справка по интерфейсу</h3><p>Переключайтесь между разделами «Блоки», «Файлы» и «Графы / Дашборд» в верхнем меню. В графе доступны добавление точек (+ Точка), редактирование, масштабирование и перетаскивание узлов.</p>';
     };
     document.getElementById("zoomIn").onclick = () => { cam.scale = Math.min(3, cam.scale * 1.2); };
     document.getElementById("zoomOut").onclick = () => { cam.scale = Math.max(0.4, cam.scale / 1.2); };
     document.getElementById("resetBtn").onclick = () => { cam = { x: 0, y: 0, scale: 1 }; selected = null; showCard(null); };
 
     canvas.addEventListener("pointerdown", e => {
+      const rect = canvas.getBoundingClientRect();
       canvas.setPointerCapture(e.pointerId);
-      const w = screenToWorld(e.clientX, e.clientY);
+      const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
       const hit = hitNode(w.x, w.y);
       if (hit) { draggingNode = hit; selected = hit; showCard(hit); }
       else { panning = true; lastPt = { x: e.clientX, y: e.clientY }; }
     });
     canvas.addEventListener("pointermove", e => {
+      const rect = canvas.getBoundingClientRect();
       if (draggingNode) {
-        const w = screenToWorld(e.clientX, e.clientY);
+        const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
         draggingNode.x = w.x; draggingNode.y = w.y; draggingNode.vx = 0; draggingNode.vy = 0;
       } else if (panning && lastPt) {
         cam.x += e.clientX - lastPt.x; cam.y += e.clientY - lastPt.y;
@@ -170,7 +1094,7 @@
         for (let j = i + 1; j < NODES.length; j++) {
           const a = NODES[i], b = NODES[j];
           let dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
-          const force = 2600 / (dist * dist);
+          const force = 2800 / (dist * dist);
           const fx = (dx / dist) * force, fy = (dy / dist) * force;
           if (a !== draggingNode) { a.vx -= fx; a.vy -= fy; }
           if (b !== draggingNode) { b.vx += fx; b.vy += fy; }
@@ -180,7 +1104,7 @@
         const a = nodeMap[l.source], b = nodeMap[l.target];
         if (!a || !b) return;
         let dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1;
-        const force = (dist - 125) * 0.015;
+        const force = (dist - 130) * 0.015;
         const fx = (dx / dist) * force, fy = (dy / dist) * force;
         if (a !== draggingNode) { a.vx += fx; a.vy += fy; }
         if (b !== draggingNode) { b.vx -= fx; b.vy -= fy; }
@@ -202,7 +1126,7 @@
         const a = nodeMap[l.source], b = nodeMap[l.target];
         if (!a || !b) return;
         const active = selected && (selected.id === a.id || selected.id === b.id);
-        ctx.strokeStyle = active ? "rgba(163, 113, 247, 0.85)" : "rgba(139, 148, 158, 0.28)";
+        ctx.strokeStyle = active ? "rgba(56, 189, 248, 0.85)" : "rgba(148, 163, 184, 0.25)";
         ctx.lineWidth = active ? 2 : 1.2;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       });
@@ -211,13 +1135,13 @@
         const r = n.group === "core" ? 11 : 7.5;
         const isSel = selected && selected.id === n.id;
         ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = COLORS[n.group] || "#58a6ff";
+        ctx.fillStyle = COLORS[n.group] || "#38bdf8";
         ctx.fill();
         if (isSel) {
           ctx.lineWidth = 2.5; ctx.strokeStyle = "#ffffff"; ctx.stroke();
         }
         ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
-        ctx.fillStyle = isSel ? "#ffffff" : "#c9d1d9";
+        ctx.fillStyle = isSel ? "#ffffff" : "#e2e8f0";
         ctx.textAlign = "center";
         ctx.fillText(n.label, n.x, n.y + r + 15);
       });
@@ -225,6 +1149,9 @@
       ctx.restore();
       requestAnimationFrame(tick);
     }
+
+    renderFiles();
+    updateStats();
     tick();
   </script>
 </body>
